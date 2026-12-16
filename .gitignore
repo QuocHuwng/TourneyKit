@@ -1,0 +1,38 @@
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Java / Gradle / Spring Boot
+backend/build/
+backend/bin/
+backend/.gradle/
+backend/out/
+backend/data/
+*.mv.db
+*.trace.db
+.gradle/
+build/
+
+# Node / Frontend / Vite
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+node_modules/
+dist/
+*.tsbuildinfo
+
+# IDE & OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+*.log
+~$*.xlsx
+~$*.docx
+
+# Local temporary / scratch files
+dung
