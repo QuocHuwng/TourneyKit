@@ -1,0 +1,264 @@
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap");
+@import "tailwindcss";
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    color-scheme: dark;
+  }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    background: #041015;
+    color: #f1f5f9;
+    font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  :where(a, button, input, select, textarea, summary, [role="button"], [role="tab"]):focus-visible {
+    outline: 2px solid #22d3ee;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .sport-visual {
+    position: relative;
+    height: 140px;
+    overflow: hidden;
+    background-size: cover;
+    background-position: center;
+  }
+
+  .sport-visual:not(.football) {
+    display: grid;
+    place-items: center;
+    background-color: #0b1b22;
+    background-image:
+      radial-gradient(circle at 60% 40%, rgba(255, 255, 255, 0.08), transparent 3%),
+      linear-gradient(135deg, rgba(6, 182, 212, 0.16), transparent 55%),
+      repeating-linear-gradient(120deg, transparent 0 28px, rgba(255, 255, 255, 0.025) 29px);
+  }
+
+  .sport-visual.badminton {
+    background-image:
+      radial-gradient(circle at 55% 45%, rgba(245, 158, 11, 0.24), transparent 34%),
+      linear-gradient(140deg, #10232a, #07161b);
+  }
+
+  .sport-visual.pickleball {
+    background-image:
+      radial-gradient(circle at 55% 45%, rgba(16, 185, 129, 0.26), transparent 34%),
+      linear-gradient(140deg, #08251f, #07191a);
+  }
+
+  .sport-visual.esport {
+    background-image:
+      radial-gradient(circle at 55% 45%, rgba(20, 184, 166, 0.34), transparent 34%),
+      linear-gradient(140deg, #092126, #06161b);
+  }
+
+  .sport-visual.basketball {
+    background-image:
+      radial-gradient(circle at 55% 45%, rgba(249, 115, 22, 0.25), transparent 34%),
+      linear-gradient(140deg, #1e1812, #091318);
+  }
+
+  .sport-visual.tabletennis,
+  .sport-visual.chess,
+  .sport-visual.other {
+    background-image:
+      radial-gradient(circle at 55% 45%, rgba(56, 189, 248, 0.24), transparent 34%),
+      linear-gradient(140deg, #0c212b, #06131a);
+  }
+
+  .visual-ring {
+    position: absolute;
+    width: 94px;
+    height: 94px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 999px;
+    box-shadow:
+      0 0 0 18px rgba(255, 255, 255, 0.015),
+      0 0 50px rgba(6, 182, 212, 0.14);
+  }
+
+  .visual-mark {
+    z-index: 1;
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 34px;
+    font-weight: 800;
+    text-shadow: 0 0 30px currentColor;
+  }
+
+  .live-dot {
+    animation: pulse-dot 1.8s infinite;
+  }
+
+  .schedule-grid {
+    display: grid;
+    grid-template-columns: 92px repeat(3, minmax(195px, 1fr));
+  }
+
+  .grid-head {
+    min-height: 64px;
+    padding: 14px;
+    border-right: 1px solid rgba(255, 255, 255, 0.06);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    color: #64748b;
+    font-size: 10px;
+  }
+
+  .time-cell {
+    display: flex;
+    min-height: 112px;
+    flex-direction: column;
+    padding: 18px 14px;
+    border-right: 1px solid rgba(255, 255, 255, 0.06);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    color: #cbd5e1;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .time-cell small {
+    margin-top: 3px;
+    color: #475569;
+    font-size: 9px;
+    font-weight: 500;
+  }
+
+  .slot-cell {
+    min-height: 112px;
+    padding: 9px;
+    border-right: 1px solid rgba(255, 255, 255, 0.06);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .match-card {
+    display: grid;
+    height: 100%;
+    grid-template-columns: 1fr auto;
+    align-content: center;
+    gap: 3px 8px;
+    padding: 10px;
+    border: 1px solid rgba(6, 182, 212, 0.18);
+    border-left: 2px solid #06b6d4;
+    border-radius: 9px;
+    background: rgba(6, 182, 212, 0.07);
+    font-size: 11px;
+  }
+
+  .match-card.violet {
+    border-color: rgba(20, 184, 166, 0.22);
+    border-left-color: #14b8a6;
+    background: rgba(20, 184, 166, 0.08);
+  }
+
+  .match-card.amber {
+    border-color: rgba(245, 158, 11, 0.22);
+    border-left-color: #f59e0b;
+    background: rgba(245, 158, 11, 0.07);
+  }
+
+  .match-card.emerald {
+    border-color: rgba(16, 185, 129, 0.22);
+    border-left-color: #10b981;
+    background: rgba(16, 185, 129, 0.07);
+  }
+
+  .match-code {
+    grid-column: 1 / -1;
+    margin-bottom: 3px;
+    color: #64748b;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+  }
+
+  .match-card strong {
+    color: #e2e8f0;
+    font-weight: 700;
+  }
+
+  .match-card .vs {
+    color: #475569;
+  }
+
+  .bracket {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 44px;
+    align-items: stretch;
+  }
+
+  .bracket-col {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    padding-top: 28px;
+  }
+
+  .bracket-col > p {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+
+  .bracket-match {
+    position: relative;
+    margin: 9px 0;
+    overflow: visible;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.025);
+  }
+
+  .bracket-col:not(:last-child) .bracket-match::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: -45px;
+    width: 45px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
+}
+
+@keyframes pulse-dot {
+  50% {
+    box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.08);
+    opacity: 0.55;
+  }
+}
+
+@media (max-width: 640px) {
+  .sport-visual {
+    height: 128px;
+  }
+}
