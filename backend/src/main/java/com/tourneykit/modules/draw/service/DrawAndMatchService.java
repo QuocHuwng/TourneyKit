@@ -256,7 +256,9 @@ public class DrawAndMatchService {
                     : primaryStage;
             TournamentGroup targetGroup = gm.groupName() != null
                     ? savedGroupsByName.get(gm.groupName())
-                    : null;
+                    : ("ROUND_ROBIN".equals(format) && savedGroupsByName.size() == 1
+                            ? savedGroupsByName.values().iterator().next()
+                            : null);
 
             Match saved = matchRepository.save(Match.builder()
                     .tournamentId(tournamentId)
