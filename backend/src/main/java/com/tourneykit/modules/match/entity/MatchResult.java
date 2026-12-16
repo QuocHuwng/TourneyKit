@@ -65,11 +65,24 @@ public class MatchResult {
     @Builder.Default
     private String outcomeType = "NORMAL";
 
+    @Column(name = "result_status", nullable = false, length = 20)
+    @Builder.Default
+    private String resultStatus = "DRAFT";
+
+    @Column(name = "set_scores_json", columnDefinition = "TEXT")
+    private String setScoresJson;
+
     @Column(length = 300)
     private String note;
 
     @Column(name = "recorded_by")
     private Long recordedBy;
+
+    @Column(name = "confirmed_by")
+    private Long confirmedBy;
+
+    @Column(name = "confirmed_at")
+    private Instant confirmedAt;
 
     @Column(name = "recorded_at", nullable = false, updatable = false)
     private Instant recordedAt;
