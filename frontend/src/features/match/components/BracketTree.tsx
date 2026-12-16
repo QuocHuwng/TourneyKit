@@ -1,68 +1,130 @@
-interface BracketColumnProps {
-  title: string;
-  teams: [string, string][];
+import { CheckCircle2, Trophy } from "lucide-react";
+import type { MatchWithResultDto } from "@/features/match/matchResultApi";
+
+interface BracketTreeProps {
+  matches?: MatchWithResultDto[];
+  onSelectMatch?: (match: MatchWithResultDto) => void;
 }
 
-function BracketColumn({ title, teams }: BracketColumnProps) {
-  const matches: [string, string][][] = [];
-  for (let i = 0; i < teams.length; i += 2) {
-    matches.push(teams.slice(i, i + 2));
+function roundTitle(roundNumber: number, totalRounds: number, matchCount: number): string {
+  if (roundNumber === totalRounds && matchCount === 1) return "Chung kết";
+  if (roundNumber === totalRounds - 1 && matchCount === 2) return "Bán kết";
+  if (roundNumber === totalRounds - 2 && matchCount === 4) return "Tứ kết";
+  return `Vòng ${roundNumber}`;
+}
+
+export function BracketTree({ matches = [], onSelectMatch }: BracketTreeProps) {
+  const knockoutMatches = matches.filter((m) => m.stageType === "KNOCKOUT");
+
+  if (knockoutMatches.length === 0) {
+    return (
+      <div className="rounded-2xl border border-white/[.07] bg-[#07171d] p-8 text-center text-xs text-slate-400">
+        Nội dung này chưa có nhánh đấu Knock-out.
+      </div>
+    );
   }
-  return (
-    <div className="bracket-col">
-      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{title}</p>
-      {matches.map((match, idx) => (
-        <div className="bracket-match" key={`${title}-${idx}`}>
-          {match.map((team, tIdx) => (
-            <div
-              key={`${title}-${idx}-${tIdx}`}
-              className="flex justify-between border-b border-white/[.06] px-3 py-2.5 text-[11px] last:border-0"
-            >
-              <span className={team[0] === "Chưa xác định" ? "text-slate-500" : "text-slate-200"}>
-                {team[0]}
-              </span>
-              <b className="text-cyan-400">{team[1]}</b>
-            </div>
-          ))}
-        </div>
-      ))}
-    </div>
-  );
-}
 
-export function BracketTree() {
+  const roundsMap = new Map<number, MatchWithResultDto[]>();
+  for (const m of knockoutMatches) {
+    const list = roundsMap.get(m.roundNumber) ?? [];
+    list.push(m);
+    roundsMap.set(m.roundNumber, list);
+  }
+  const sortedRounds = Array.from(roundsMap.entries()).sort((a, b) => a[0] - b[0]);
+  const maxRound = sortedRounds[sortedRounds.length - 1]?.[0] ?? 1;
+
   return (
     <div className="overflow-x-auto rounded-2xl border border-white/[.07] bg-[#07171d] p-6">
-      <div className="bracket min-w-[720px]">
-        <BracketColumn
-          title="Tứ kết"
-          teams={[
-            ["FC Thunder", "2"],
-            ["Phoenix FC", "0"],
-            ["Golden Stars", "1"],
-            ["Red Dragons", "3"],
-            ["Sài Gòn United", "2"],
-            ["The Warriors", "1"],
-            ["Hanoi Bulls", "0"],
-            ["Blue Ocean", "2"],
-          ]}
-        />
-        <BracketColumn
-          title="Bán kết"
-          teams={[
-            ["FC Thunder", "—"],
-            ["Red Dragons", "—"],
-            ["Sài Gòn United", "—"],
-            ["Blue Ocean", "—"],
-          ]}
-        />
-        <BracketColumn
-          title="Chung kết"
-          teams={[
-            ["Chưa xác định", "—"],
-            ["Chưa xác định", "—"],
-          ]}
-        />
+      <div
+        className="bracket"
+        style={{
+          minWidth: `${Math.max(1, sortedRounds.length) * 240}px`,
+          gridTemplateColumns: `repeat(${sortedRounds.length}, minmax(220px, 1fr))`,
+        }}
+      >
+        {sortedRounds.map(([roundNum, roundMatches]) => {
+          const ordered = [...roundMatches].sort((a, b) => a.matchOrder - b.matchOrder);
+          const title = roundTitle(roundNum, maxRound, ordered.length);
+          return (
+            <div className="bracket-col" key={roundNum}>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                {title} ({ordered.length})
+              </p>
+              {ordered.map((m) => {
+                const isConfirmed = m.resultStatus === "CONFIRMED";
+                const aWon = isConfirmed && m.winnerTeamId != null && m.winnerTeamId === m.teamAId;
+                const bWon = isConfirmed && m.winnerTeamId != null && m.winnerTeamId === m.teamBId;
+                const clickable =
+                  Boolean(onSelectMatch) &&
+                  !m.bye &&
+                  m.teamAId != null &&
+                  m.teamBId != null &&
+                  !isConfirmed;
+
+                return (
+                  <div
+                    key={m.matchId}
+                    onClick={() => clickable && onSelectMatch?.(m)}
+                    className={`bracket-match ${clickable ? "cursor-pointer transition hover:border-cyan-400/50" : ""}`}
+                  >
+                    <div className="flex items-center justify-between border-b border-white/[.05] bg-white/[.02] px-3 py-1.5 text-[9px] font-bold uppercase tracking-wider text-slate-500">
+                      <span>{m.matchCode}</span>
+                      {m.bye ? (
+                        <span className="text-amber-300">BYE</span>
+                      ) : isConfirmed ? (
+                        <span className="inline-flex items-center gap-1 text-emerald-400">
+                          <CheckCircle2 className="size-3" /> Đã xác nhận
+                        </span>
+                      ) : m.resultStatus === "DRAFT" ? (
+                        <span className="text-amber-300">Nháp</span>
+                      ) : (
+                        <span>{m.matchStatus}</span>
+                      )}
+                    </div>
+
+                    <div
+                      className={`flex items-center justify-between border-b border-white/[.06] px-3 py-2 text-[11px] ${
+                        aWon ? "bg-emerald-500/10 font-bold text-emerald-300" : ""
+                      }`}
+                    >
+                      <span
+                        className={`flex items-center gap-1.5 truncate ${
+                          m.teamAId == null ? "italic text-slate-500" : aWon ? "text-emerald-200" : "text-slate-200"
+                        }`}
+                      >
+                        {aWon && <Trophy className="size-3 shrink-0 text-amber-400" />}
+                        {m.teamAName}
+                      </span>
+                      <b className="ml-2 text-cyan-400">
+                        {m.scoreA != null ? m.scoreA : "—"}
+                        {m.penaltyScoreA != null ? ` (${m.penaltyScoreA})` : ""}
+                      </b>
+                    </div>
+
+                    <div
+                      className={`flex items-center justify-between px-3 py-2 text-[11px] ${
+                        bWon ? "bg-emerald-500/10 font-bold text-emerald-300" : ""
+                      }`}
+                    >
+                      <span
+                        className={`flex items-center gap-1.5 truncate ${
+                          m.teamBId == null ? "italic text-slate-500" : bWon ? "text-emerald-200" : "text-slate-200"
+                        }`}
+                      >
+                        {bWon && <Trophy className="size-3 shrink-0 text-amber-400" />}
+                        {m.teamBName}
+                      </span>
+                      <b className="ml-2 text-cyan-400">
+                        {m.scoreB != null ? m.scoreB : "—"}
+                        {m.penaltyScoreB != null ? ` (${m.penaltyScoreB})` : ""}
+                      </b>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

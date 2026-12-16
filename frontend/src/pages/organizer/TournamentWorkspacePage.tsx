@@ -238,7 +238,7 @@ export function TournamentWorkspacePage() {
           {activeTab === "Cấu hình đăng ký" && <RegistrationConfigTab tournament={tournament} />}
           {activeTab === "Bốc thăm hạt giống" && <DrawManagementTab tournament={tournament} />}
           {activeTab === "Lịch thi đấu" && <ScheduleManagementTab tournament={tournament} />}
-          {activeTab === "Trận đấu & Nhánh đấu" && <MatchManagementTab />}
+          {activeTab === "Trận đấu & Nhánh đấu" && <MatchManagementTab tournament={tournament} />}
           {activeTab === "Bảng xếp hạng" && <StandingsManagementTab tournament={tournament} />}
           {activeTab === "Thống kê" && <StatisticsReportTab tournament={tournament} />}
           {activeTab === "Cài đặt & Nhật ký" && (
