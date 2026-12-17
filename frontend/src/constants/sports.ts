@@ -10,10 +10,11 @@ export const SPORT_OPTIONS: SportType[] = [
   "Bóng đá",
   "Cầu lông",
   "Pickleball",
-  "eSports",
+  "Bóng chuyền",
   "Bóng rổ",
   "Bóng bàn",
   "Cờ vua",
+  "eSports",
   "Khác",
 ];
 
@@ -21,6 +22,7 @@ export const SPORT_VISUAL_MAP: Record<SportType, VisualType> = {
   "Bóng đá": "football",
   "Cầu lông": "badminton",
   Pickleball: "pickleball",
+  "Bóng chuyền": "volleyball",
   eSports: "esport",
   "Bóng rổ": "basketball",
   "Bóng bàn": "tabletennis",
@@ -28,10 +30,21 @@ export const SPORT_VISUAL_MAP: Record<SportType, VisualType> = {
   Khác: "other",
 };
 
+export const SPORT_IMAGE_MAP: Partial<Record<VisualType, string>> = {
+  football: "/images/sports/football.jpg",
+  badminton: "/images/sports/badminton.jpg",
+  pickleball: "/images/sports/pickleball.png",
+  volleyball: "/images/sports/volleyball.jpg",
+  basketball: "/images/sports/basketball.jpg",
+  tabletennis: "/images/sports/tabletennis.jpg",
+  chess: "/images/sports/chess.jpg",
+};
+
 export const SPORT_MARKS: Record<SportType, string> = {
   "Bóng đá": "⚽",
   "Cầu lông": "◒",
   Pickleball: "●",
+  "Bóng chuyền": "🏐",
   eSports: "⌁",
   "Bóng rổ": "◉",
   "Bóng bàn": "◎",

@@ -49,13 +49,13 @@
 @layer components {
   .sport-visual {
     position: relative;
-    height: 140px;
+    height: 220px;
     overflow: hidden;
     background-size: cover;
     background-position: center;
   }
 
-  .sport-visual:not(.football) {
+  .sport-visual:not(.has-photo) {
     display: grid;
     place-items: center;
     background-color: #0b1b22;
@@ -259,6 +259,6 @@
 
 @media (max-width: 640px) {
   .sport-visual {
-    height: 128px;
+    height: 185px;
   }
 }

@@ -15,7 +15,7 @@ import {
 import { SectionTitle } from "@/components/common/SectionTitle";
 import { Logo } from "@/components/ui/Logo";
 import { StatusPill } from "@/components/ui/StatusPill";
-import { SPORT_MARKS } from "@/constants/sports";
+import { SPORT_IMAGE_MAP, SPORT_MARKS, SPORT_VISUAL_MAP } from "@/constants/sports";
 import { AiAssistantDrawer } from "@/features/ai/components/AiAssistantDrawer";
 import { BracketTree } from "@/features/match/components/BracketTree";
 import type { MatchWithResultDto } from "@/features/match/matchResultApi";
@@ -123,7 +123,9 @@ export function PublicTournamentPage() {
     );
   }
 
-  const sportMark = SPORT_MARKS[tournament.sport as SportType] || "★";
+  const sportKey = (tournament.sport as SportType) in SPORT_VISUAL_MAP ? (tournament.sport as SportType) : "Khác";
+  const sportMark = SPORT_MARKS[sportKey] || "★";
+  const heroBgUrl = SPORT_IMAGE_MAP[SPORT_VISUAL_MAP[sportKey]] || "/images/sports/stadium-night.png";
   const statusLabel = mapBackendStatusLabel(tournament.status);
   const nonByeMatches = matches.filter((m) => !m.bye);
 
@@ -165,8 +167,7 @@ export function PublicTournamentPage() {
         <div
           className="absolute inset-0 bg-cover bg-center opacity-55"
           style={{
-            backgroundImage:
-              "linear-gradient(90deg,#080d15 30%,rgba(8,13,21,.7)),url('/images/sports/stadium-night.png')",
+            backgroundImage: `linear-gradient(90deg,#080d15 30%,rgba(8,13,21,.7)),url('${heroBgUrl}')`,
           }}
         />
         <div className="relative mx-auto max-w-[1280px] px-4 py-8 lg:px-8 lg:py-11">
@@ -395,6 +396,9 @@ export function PublicTournamentPage() {
         open={chatOpen}
         onClose={() => setChatOpen(false)}
         tournamentTitle={tournament.title}
+        tournamentCode={tournament.code}
+        eventId={selectedEventId}
+        mode="PUBLIC"
       />
     </div>
   );
