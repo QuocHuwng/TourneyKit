@@ -14,7 +14,7 @@ public class CacheConfig {
 
     @Bean
     public CacheManager cacheManager() {
-        CaffeineCacheManager manager = new CaffeineCacheManager("aiRateLimit", "publicTournaments");
+        CaffeineCacheManager manager = new CaffeineCacheManager("aiRateLimit", "aiResponseCache", "publicTournaments");
         manager.setCaffeine(Caffeine.newBuilder()
                 .expireAfterWrite(10, TimeUnit.MINUTES)
                 .maximumSize(1000));
