@@ -10,6 +10,12 @@ export interface RegisterFormValues {
   confirmPassword: string;
 }
 
+export interface ChangePasswordFormValues {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}
+
 export type FieldErrors<T> = Partial<Record<keyof T, string>>;
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -83,6 +89,37 @@ export function validateRegisterForm(
     errors.confirmPassword = "Vui lòng nhập lại mật khẩu để xác nhận.";
   } else if (values.confirmPassword !== values.password) {
     errors.confirmPassword = "Mật khẩu xác nhận không khớp.";
+  }
+
+  return errors;
+}
+
+export function validateChangePasswordForm(
+  values: ChangePasswordFormValues
+): FieldErrors<ChangePasswordFormValues> {
+  const errors: FieldErrors<ChangePasswordFormValues> = {};
+
+  if (!values.currentPassword) {
+    errors.currentPassword = "Vui lòng nhập mật khẩu hiện tại.";
+  }
+
+  const checks = getPasswordChecks(values.newPassword);
+  if (!values.newPassword) {
+    errors.newPassword = "Vui lòng nhập mật khẩu mới.";
+  } else if (!checks.minLength) {
+    errors.newPassword = "Mật khẩu mới phải có ít nhất 8 ký tự.";
+  } else if (!checks.hasUpper || !checks.hasLower || !checks.hasDigit) {
+    errors.newPassword = "Mật khẩu mới cần có ít nhất 1 chữ hoa, 1 chữ thường và 1 chữ số.";
+  } else if (values.newPassword.length > 100) {
+    errors.newPassword = "Mật khẩu mới không được vượt quá 100 ký tự.";
+  } else if (values.currentPassword && values.newPassword === values.currentPassword) {
+    errors.newPassword = "Mật khẩu mới phải khác mật khẩu hiện tại.";
+  }
+
+  if (!values.confirmPassword) {
+    errors.confirmPassword = "Vui lòng nhập lại mật khẩu mới để xác nhận.";
+  } else if (values.confirmPassword !== values.newPassword) {
+    errors.confirmPassword = "Xác nhận mật khẩu mới không khớp.";
   }
 
   return errors;

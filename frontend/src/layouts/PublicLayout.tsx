@@ -1,11 +1,11 @@
-import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
-import { LogOut, Plus, Shield, UserPlus } from "lucide-react";
+import { Link, NavLink, Outlet } from "react-router-dom";
+import { Plus, Shield, UserPlus } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
+import { UserMenu } from "@/components/ui/UserMenu";
 import { useAuthStore } from "@/stores/authStore";
 
 export function PublicLayout() {
-  const { user, isAuthenticated, logout } = useAuthStore();
-  const navigate = useNavigate();
+  const { user, isAuthenticated } = useAuthStore();
 
   return (
     <div className="min-h-screen bg-[#041015] text-slate-100">
@@ -85,28 +85,7 @@ export function PublicLayout() {
           </nav>
           <div className="flex shrink-0 items-center justify-self-end gap-2.5">
             {isAuthenticated && user ? (
-              <>
-                <Link
-                  to="/my-tournaments"
-                  title={user.fullName}
-                  className="hidden items-center gap-2 rounded-lg border border-white/[.08] bg-white/[.03] px-3 py-1.5 text-xs font-semibold text-slate-300 hover:border-cyan-500/40 sm:flex"
-                >
-                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-teal-500 text-[10px] font-extrabold text-slate-950">
-                    {user.initials}
-                  </span>
-                  <span className="max-w-[130px] truncate">{user.fullName}</span>
-                </Link>
-                <button
-                  onClick={() => {
-                    logout();
-                    navigate("/login");
-                  }}
-                  title="Đăng xuất"
-                  className="shrink-0 rounded-lg border border-white/[.08] p-2 text-slate-400 hover:text-white"
-                >
-                  <LogOut className="size-4" />
-                </button>
-              </>
+              <UserMenu />
             ) : (
               <Link
                 to="/login"

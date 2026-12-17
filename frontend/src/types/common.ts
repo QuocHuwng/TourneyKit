@@ -2,6 +2,7 @@ export type SportType =
   | "Bóng đá"
   | "Cầu lông"
   | "Pickleball"
+  | "Bóng chuyền"
   | "eSports"
   | "Bóng rổ"
   | "Bóng bàn"
@@ -12,6 +13,7 @@ export type VisualType =
   | "football"
   | "badminton"
   | "pickleball"
+  | "volleyball"
   | "esport"
   | "basketball"
   | "tabletennis"
@@ -45,6 +47,7 @@ export interface UserProfile {
   fullName: string;
   email: string;
   initials: string;
+  avatarUrl?: string | null;
   role: TournamentRole;
   systemRole: "USER" | "ADMIN";
 }

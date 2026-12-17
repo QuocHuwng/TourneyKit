@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { ArrowLeft, ExternalLink, Loader2, Lock } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
+import { UserMenu } from "@/components/ui/UserMenu";
 import { SPORT_VISUAL_MAP, TOURNAMENT_STEPS } from "@/constants/sports";
 import { DrawManagementTab } from "@/features/draw/components/DrawManagementTab";
 import { MatchManagementTab } from "@/features/match/components/MatchManagementTab";
@@ -62,7 +63,7 @@ function toUiTournament(bt: BackendTournament): Tournament {
 
 export function TournamentWorkspacePage() {
   const { id } = useParams();
-  const { user, isAuthenticated } = useAuthStore();
+  const { isAuthenticated } = useAuthStore();
   const [tournament, setTournament] = useState<Tournament | null>(null);
   const [loading, setLoading] = useState(true);
   const [forbidden, setForbidden] = useState(false);
@@ -162,9 +163,7 @@ export function TournamentWorkspacePage() {
                 <Lock className="size-3.5" /> Dữ liệu đã khóa
               </span>
             )}
-            <div className="flex size-8 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-teal-500 text-xs font-extrabold text-slate-950">
-              {user?.initials || "TK"}
-            </div>
+            <UserMenu compact />
           </div>
         </div>
 

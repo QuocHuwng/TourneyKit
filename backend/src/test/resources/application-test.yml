@@ -17,3 +17,10 @@ spring:
 app:
   mail:
     expose-dev-otp: true
+  ai:
+    api-key: ""
+  cloudinary:
+    url: ""
+    cloud-name: ""
+    api-key: ""
+    api-secret: ""

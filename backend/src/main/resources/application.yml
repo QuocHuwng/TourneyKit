@@ -1,6 +1,8 @@
 spring:
   application:
     name: tourneykit-backend
+  config:
+    import: optional:file:.env[.properties],optional:file:../.env[.properties]
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:dev}
   jpa:
@@ -42,6 +44,23 @@ app:
     email: ${ADMIN_EMAIL:admin@tourneykit.vn}
     password: ${ADMIN_PASSWORD:Admin@123}
     full-name: ${ADMIN_FULL_NAME:Quản trị viên TourneyKit}
+  ai:
+    enabled: ${AI_ENABLED:true}
+    api-key: ${AI_API_KEY:}
+    model: ${AI_MODEL:gemini-3.5-flash-lite}
+    base-url: ${AI_BASE_URL:https://generativelanguage.googleapis.com/v1beta}
+    timeout-seconds: ${AI_TIMEOUT_SECONDS:20}
+    max-input-chars: ${AI_MAX_INPUT_CHARS:2000}
+    max-output-tokens: ${AI_MAX_OUTPUT_TOKENS:1024}
+    max-requests-per-user-per-hour: ${AI_MAX_REQ_USER_HOUR:30}
+    max-requests-per-tournament-per-day: ${AI_MAX_REQ_TOURNAMENT_DAY:200}
+    max-daily-tokens-per-tournament: ${AI_MAX_TOKENS_TOURNAMENT_DAY:150000}
+  cloudinary:
+    url: ${CLOUDINARY_URL:}
+    cloud-name: ${CLOUDINARY_CLOUD_NAME:}
+    api-key: ${CLOUDINARY_API_KEY:}
+    api-secret: ${CLOUDINARY_API_SECRET:}
+    folder: ${CLOUDINARY_FOLDER:tourneykit}
 
 springdoc:
   api-docs:

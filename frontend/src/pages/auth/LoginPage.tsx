@@ -1,6 +1,6 @@
 import axios from "axios";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { AlertCircle, CheckCircle2, Eye, EyeOff, Loader2 } from "lucide-react";
 import { loginApi } from "@/features/auth/authApi";
 import {
@@ -13,6 +13,8 @@ import { useAuthStore } from "@/stores/authStore";
 export function LoginPage() {
   const { setAuthSession } = useAuthStore();
   const navigate = useNavigate();
+  const location = useLocation();
+  const routeNotice = (location.state as { notice?: string } | null)?.notice ?? null;
 
   const [values, setValues] = useState<LoginFormValues>({
     email: "",
@@ -23,7 +25,7 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
-  const [loginSuccess, setLoginSuccess] = useState<string | null>(null);
+  const [loginSuccess, setLoginSuccess] = useState<string | null>(routeNotice);
 
   const handleChange = (field: keyof LoginFormValues, value: string) => {
     const next = { ...values, [field]: value };
@@ -59,6 +61,7 @@ export function LoginPage() {
         fullName: auth.user.fullName,
         email: auth.user.email,
         accessToken: auth.accessToken,
+        avatarUrl: auth.user.avatarUrl ?? null,
         systemRole: sysRole,
       });
       setLoginSuccess(`Đăng nhập thành công! Chào mừng ${auth.user.fullName}.`);

@@ -1,6 +1,7 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { AuthLayout } from "@/layouts/AuthLayout";
 import { PublicLayout } from "@/layouts/PublicLayout";
+import { ProfilePage } from "@/pages/account/ProfilePage";
 import { AdminPage } from "@/pages/admin/AdminPage";
 import { ForgotPasswordPage } from "@/pages/auth/ForgotPasswordPage";
 import { LoginPage } from "@/pages/auth/LoginPage";
@@ -27,6 +28,7 @@ export function AppRouter() {
           <Route path="/my-teams" element={<MyTeamsPage />} />
           <Route path="/tournaments/new" element={<CreateTournamentPage />} />
           <Route path="/join/:inviteCode" element={<JoinTournamentPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
           <Route path="/admin" element={<AdminPage />} />
         </Route>
 

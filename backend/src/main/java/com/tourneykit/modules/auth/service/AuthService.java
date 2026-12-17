@@ -2,11 +2,14 @@ package com.tourneykit.modules.auth.service;
 
 import com.tourneykit.common.exception.AppException;
 import com.tourneykit.common.exception.ErrorCode;
+import com.tourneykit.common.storage.CloudinaryStorageService;
 import com.tourneykit.infrastructure.mail.EmailService;
 import com.tourneykit.modules.auth.dto.AuthResponse;
 import com.tourneykit.modules.auth.dto.ForgotPasswordRequest;
 import com.tourneykit.modules.auth.dto.LoginRequest;
 import com.tourneykit.modules.auth.dto.OtpRequestResponse;
+import com.tourneykit.modules.auth.dto.ProfileDtos.ChangePasswordRequest;
+import com.tourneykit.modules.auth.dto.ProfileDtos.UpdateProfileRequest;
 import com.tourneykit.modules.auth.dto.RegisterRequest;
 import com.tourneykit.modules.auth.dto.ResetPasswordRequest;
 import com.tourneykit.modules.auth.dto.VerifyOtpRequest;
@@ -17,13 +20,20 @@ import com.tourneykit.modules.auth.repository.EmailOtpRepository;
 import com.tourneykit.modules.auth.repository.PasswordResetOtpRepository;
 import com.tourneykit.modules.auth.repository.UserRepository;
 import com.tourneykit.security.jwt.JwtService;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Map;
+import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class AuthService {
@@ -31,6 +41,14 @@ public class AuthService {
     private static final int OTP_EXPIRE_MINUTES = 5;
     private static final int RESEND_COOLDOWN_SECONDS = 60;
     private static final int MAX_VERIFY_ATTEMPTS = 5;
+    private static final long MAX_AVATAR_BYTES = 2L * 1024L * 1024L;
+    private static final Map<String, String> ALLOWED_AVATAR_TYPES = Map.of(
+            "image/jpeg", "jpg",
+            "image/png", "png",
+            "image/webp", "webp",
+            "image/gif", "gif"
+    );
+    public static final Path AVATAR_DIR = Paths.get("data", "avatars").toAbsolutePath().normalize();
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     private final UserRepository userRepository;
@@ -39,6 +57,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final EmailService emailService;
+    private final CloudinaryStorageService cloudinaryStorageService;
     private final boolean exposeDevOtp;
 
     public AuthService(
@@ -48,6 +67,7 @@ public class AuthService {
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
             EmailService emailService,
+            CloudinaryStorageService cloudinaryStorageService,
             @Value("${app.mail.expose-dev-otp:false}") boolean exposeDevOtp) {
         this.userRepository = userRepository;
         this.emailOtpRepository = emailOtpRepository;
@@ -55,6 +75,7 @@ public class AuthService {
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.emailService = emailService;
+        this.cloudinaryStorageService = cloudinaryStorageService;
         this.exposeDevOtp = exposeDevOtp;
     }
 
@@ -258,6 +279,77 @@ public class AuthService {
         return toSummary(user);
     }
 
+    @Transactional
+    public AuthResponse.UserSummaryDto updateProfile(String email, UpdateProfileRequest req) {
+        User user = userRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
+        user.setFullName(req.fullName().trim());
+        if (req.avatarUrl() != null) {
+            String trimmedUrl = req.avatarUrl().trim();
+            user.setAvatarUrl(trimmedUrl.isEmpty() ? null : trimmedUrl);
+        }
+        return toSummary(userRepository.save(user));
+    }
+
+    @Transactional
+    public AuthResponse.UserSummaryDto uploadAvatar(String email, MultipartFile file) {
+        User user = userRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
+        if (file == null || file.isEmpty()) {
+            throw new AppException(ErrorCode.BAD_REQUEST, "Vui lòng chọn tệp ảnh đại diện");
+        }
+        if (file.getSize() > MAX_AVATAR_BYTES) {
+            throw new AppException(ErrorCode.BAD_REQUEST, "Ảnh đại diện không được vượt quá 2MB");
+        }
+        String contentType = file.getContentType() != null ? file.getContentType().toLowerCase() : "";
+        String ext = ALLOWED_AVATAR_TYPES.get(contentType);
+        if (ext == null) {
+            throw new AppException(ErrorCode.BAD_REQUEST,
+                    "Chỉ hỗ trợ định dạng ảnh JPG, PNG, WEBP hoặc GIF");
+        }
+        try {
+            byte[] fileBytes = file.getBytes();
+            String publicId = "avatar-" + user.getId() + "-" + UUID.randomUUID().toString().substring(0, 8);
+            if (cloudinaryStorageService.isConfigured()) {
+                String secureUrl = cloudinaryStorageService.uploadImage(
+                        fileBytes,
+                        publicId + "." + ext,
+                        contentType,
+                        "avatars",
+                        publicId
+                );
+                user.setAvatarUrl(secureUrl);
+                return toSummary(userRepository.save(user));
+            }
+
+            Files.createDirectories(AVATAR_DIR);
+            String fileName = publicId + "." + ext;
+            Path target = AVATAR_DIR.resolve(fileName).normalize();
+            if (!target.startsWith(AVATAR_DIR)) {
+                throw new AppException(ErrorCode.BAD_REQUEST, "Tên tệp không hợp lệ");
+            }
+            Files.write(target, fileBytes);
+            user.setAvatarUrl("/api/public/avatars/" + fileName);
+            return toSummary(userRepository.save(user));
+        } catch (IOException ex) {
+            throw new AppException(ErrorCode.INTERNAL_ERROR, "Không thể lưu ảnh đại diện, vui lòng thử lại");
+        }
+    }
+
+    @Transactional
+    public void changePassword(String email, ChangePasswordRequest req) {
+        User user = userRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
+        if (!passwordEncoder.matches(req.currentPassword(), user.getPasswordHash())) {
+            throw new AppException(ErrorCode.BAD_REQUEST, "Mật khẩu hiện tại không chính xác");
+        }
+        if (passwordEncoder.matches(req.newPassword(), user.getPasswordHash())) {
+            throw new AppException(ErrorCode.BAD_REQUEST, "Mật khẩu mới không được trùng với mật khẩu hiện tại");
+        }
+        user.setPasswordHash(passwordEncoder.encode(req.newPassword()));
+        userRepository.save(user);
+    }
+
     private AuthResponse toAuthResponse(User user) {
         String token = jwtService.generateToken(user.getEmail(), user.getId(), user.getSystemRole());
         return new AuthResponse(token, toSummary(user));
@@ -265,6 +357,6 @@ public class AuthService {
 
     private AuthResponse.UserSummaryDto toSummary(User user) {
         return new AuthResponse.UserSummaryDto(
-                user.getId(), user.getFullName(), user.getEmail(), user.getSystemRole());
+                user.getId(), user.getFullName(), user.getEmail(), user.getSystemRole(), user.getAvatarUrl());
     }
 }

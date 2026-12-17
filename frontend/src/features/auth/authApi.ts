@@ -8,14 +8,17 @@ export interface OtpRequestResponse {
   devOtpPreview?: string;
 }
 
+export interface UserSummaryDto {
+  id: number;
+  fullName: string;
+  email: string;
+  systemRole: string;
+  avatarUrl?: string | null;
+}
+
 export interface AuthApiResponse {
   accessToken: string;
-  user: {
-    id: number;
-    fullName: string;
-    email: string;
-    systemRole: string;
-  };
+  user: UserSummaryDto;
 }
 
 interface ApiEnvelope<T> {
@@ -73,4 +76,33 @@ export async function resetPasswordWithOtpApi(payload: {
   newPassword: string;
 }): Promise<void> {
   await axiosClient.post<ApiEnvelope<null>>("/auth/forgot-password/reset", payload);
+}
+
+export async function getMeApi(): Promise<UserSummaryDto> {
+  const { data } = await axiosClient.get<ApiEnvelope<UserSummaryDto>>("/auth/me");
+  return data.data;
+}
+
+export async function updateProfileApi(payload: {
+  fullName: string;
+  avatarUrl?: string | null;
+}): Promise<UserSummaryDto> {
+  const { data } = await axiosClient.patch<ApiEnvelope<UserSummaryDto>>("/auth/me", payload);
+  return data.data;
+}
+
+export async function uploadAvatarApi(file: File): Promise<UserSummaryDto> {
+  const form = new FormData();
+  form.append("file", file);
+  const { data } = await axiosClient.post<ApiEnvelope<UserSummaryDto>>("/auth/me/avatar", form, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return data.data;
+}
+
+export async function changePasswordApi(payload: {
+  currentPassword: string;
+  newPassword: string;
+}): Promise<void> {
+  await axiosClient.post<ApiEnvelope<null>>("/auth/change-password", payload);
 }
