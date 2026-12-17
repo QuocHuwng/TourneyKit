@@ -16,6 +16,11 @@ import {
   X,
 } from "lucide-react";
 import {
+  type ConflictSuggestionDto,
+  type ExplainConflictsResponse,
+  explainScheduleConflictsApi,
+} from "@/features/ai/aiApi";
+import {
   getTournamentRegistrationConfigApi,
   type TournamentEventConfig,
 } from "@/features/registration/registrationConfigApi";
@@ -114,6 +119,10 @@ export function ScheduleManagementTab({ tournament }: ScheduleManagementTabProps
   const [overwriteScheduled, setOverwriteScheduled] = useState(false);
   const [lastAutoResult, setLastAutoResult] = useState<AutoScheduleResponse | null>(null);
   const [conflicts, setConflicts] = useState<ScheduleConflictDto[]>([]);
+  const [aiExplaining, setAiExplaining] = useState(false);
+  const [aiExplainResult, setAiExplainResult] = useState<ExplainConflictsResponse | null>(null);
+  const [aiExplainError, setAiExplainError] = useState<string | null>(null);
+  const [aiRateLimited, setAiRateLimited] = useState(false);
 
   // Manual schedule modal state
   const [editingMatch, setEditingMatch] = useState<ScheduledMatchDto | null>(null);
@@ -179,8 +188,49 @@ export function ScheduleManagementTab({ tournament }: ScheduleManagementTabProps
   useEffect(() => {
     setLastAutoResult(null);
     setConflicts([]);
+    setAiExplainResult(null);
+    setAiExplainError(null);
+    setAiRateLimited(false);
     setSuccessMsg(null);
   }, [selectedEventId]);
+
+  const handleExplainConflictsWithAi = async () => {
+    setAiExplaining(true);
+    setAiExplainError(null);
+    setAiRateLimited(false);
+    try {
+      const res = await explainScheduleConflictsApi(tournament.id, {
+        eventId: selectedEventId,
+        conflicts: conflicts.map((c) => ({
+          matchId: c.matchId,
+          matchCode: c.matchCode,
+          reasonCode: c.reasonCode,
+          detail: c.detail,
+        })),
+      });
+      setAiExplainResult(res);
+    } catch (err) {
+      if (axios.isAxiosError(err) && err.response?.status === 429) {
+        setAiRateLimited(true);
+      }
+      setAiExplainError(extractApiError(err, "Không thể phân tích xung đột bằng AI."));
+    } finally {
+      setAiExplaining(false);
+    }
+  };
+
+  const applySuggestionToModal = (sg: ConflictSuggestionDto) => {
+    const match =
+      schedule?.unscheduledMatches.find((m) => m.matchId === sg.matchId) ??
+      schedule?.scheduledMatches.find((m) => m.matchId === sg.matchId);
+    if (!match) return;
+    setEditingMatch(match);
+    setEditError(null);
+    setEditVenueId(String(sg.venueId));
+    setEditDate(sg.scheduledDate);
+    setEditStartTime(formatTimeShort(sg.scheduledStartTime));
+    setEditEndTime(formatTimeShort(sg.scheduledEndTime));
+  };
 
   const handleAutoSchedule = async () => {
     setAutoRunning(true);
@@ -656,7 +706,84 @@ export function ScheduleManagementTab({ tournament }: ScheduleManagementTabProps
                       ? `Lần chạy gần nhất xếp thành công ${lastAutoResult.scheduledCount}/${lastAutoResult.totalTargetMatches} trận trong ${lastAutoResult.elapsedMs}ms.`
                       : "Hệ thống kiểm tra đồng bộ 5 ràng buộc cứng: không trùng sân, không trùng đội, đủ giờ nghỉ, giới hạn trận/ngày và đúng khung giờ."}
                 </p>
+
+                {(conflicts.length > 0 || schedule.unscheduledMatches.length > 0) && (
+                  <button
+                    type="button"
+                    onClick={handleExplainConflictsWithAi}
+                    disabled={aiExplaining}
+                    className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-teal-400/35 bg-teal-500/15 px-3.5 py-2 text-xs font-bold text-teal-200 hover:bg-teal-500/25 disabled:opacity-50"
+                  >
+                    {aiExplaining ? (
+                      <>
+                        <Loader2 className="size-3.5 animate-spin" /> AI đang phân tích xung đột...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="size-3.5" /> AI giải thích & gợi ý xử lý (T17)
+                      </>
+                    )}
+                  </button>
+                )}
               </div>
+
+              {aiExplainError && (
+                <div
+                  className={`mx-5 mt-4 flex items-start gap-2 rounded-xl border p-3 text-[11px] ${
+                    aiRateLimited
+                      ? "border-amber-400/35 bg-amber-500/10 text-amber-200"
+                      : "border-rose-500/30 bg-rose-500/10 text-rose-200"
+                  }`}
+                >
+                  <AlertCircle className="mt-0.5 size-4 shrink-0" />
+                  <span>{aiExplainError}</span>
+                </div>
+              )}
+
+              {aiExplainResult && (
+                <div className="mx-5 mt-4 space-y-2.5 rounded-xl border border-teal-400/25 bg-teal-500/[.07] p-3.5">
+                  <div className="flex items-center justify-between gap-2 text-[10px]">
+                    <span className="font-bold uppercase tracking-wider text-teal-300">
+                      Phân tích AI (chỉ gợi ý)
+                    </span>
+                    <span
+                      className={`rounded px-1.5 py-0.5 font-semibold ${
+                        aiExplainResult.providerMode === "OFFLINE_FALLBACK"
+                          ? "bg-amber-500/20 text-amber-200"
+                          : "bg-emerald-500/20 text-emerald-200"
+                      }`}
+                    >
+                      {aiExplainResult.providerMode === "OFFLINE_FALLBACK"
+                        ? "Offline Fallback"
+                        : aiExplainResult.cacheHit
+                          ? "Cache Hit"
+                          : "Gemini AI"}
+                    </span>
+                  </div>
+                  <p className="whitespace-pre-line text-[11px] leading-5 text-slate-200">
+                    {aiExplainResult.explanation}
+                  </p>
+                  {aiExplainResult.verifiedSuggestions.length > 0 && (
+                    <div className="space-y-1.5 pt-1">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        Gợi ý đã kiểm chứng (bấm để mở form xác nhận)
+                      </p>
+                      {aiExplainResult.verifiedSuggestions.map((sg, idx) => (
+                        <button
+                          key={`${sg.matchCode}-${idx}`}
+                          type="button"
+                          disabled={tournament.isLocked}
+                          onClick={() => applySuggestionToModal(sg)}
+                          className="w-full rounded-lg border border-white/10 bg-[#041015]/80 p-2.5 text-left text-[11px] transition hover:border-teal-400/45 hover:bg-teal-500/10 disabled:opacity-40"
+                        >
+                          <b className="block text-white">{sg.title}</b>
+                          <span className="text-slate-400">{sg.reason}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="max-h-[420px] space-y-3 overflow-y-auto p-5">
                 {conflicts.length > 0 ? (
